@@ -1,0 +1,1579 @@
+Index.HTML
+
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Equation Explorer: Linear &amp; Quadratic</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter & JetBrains Mono Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Tactile Horizontal Lever Styling */
+    input[type="range"].lever-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      outline: none;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    input[type="range"].lever-slider:hover {
+      background: #cbd5e1;
+    }
+
+    /* Slider Thumb - Webkit */
+    input[type="range"].lever-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--thumb-color, #2563eb);
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 5px rgba(15, 23, 42, 0.25), 0 0 0 1px rgba(15, 23, 42, 0.1);
+      cursor: grab;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    input[type="range"].lever-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.3), 0 0 0 2px var(--thumb-color, #2563eb);
+    }
+
+    input[type="range"].lever-slider::-webkit-slider-thumb:active {
+      cursor: grabbing;
+      transform: scale(1.18);
+    }
+
+    /* Slider Thumb - Firefox */
+    input[type="range"].lever-slider::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--thumb-color, #2563eb);
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 5px rgba(15, 23, 42, 0.25), 0 0 0 1px rgba(15, 23, 42, 0.1);
+      cursor: grab;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    input[type="range"].lever-slider::-moz-range-thumb:hover {
+      transform: scale(1.12);
+    }
+
+    input[type="range"].lever-slider::-moz-range-thumb:active {
+      cursor: grabbing;
+      transform: scale(1.18);
+    }
+
+    /* Prevent browser touch gestures from hijacking canvas pan/pinch */
+    #graphCanvas {
+      touch-action: none;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col font-sans antialiased selection:bg-blue-100 selection:text-blue-900">
+
+  <!-- Top Minimalist Header: Brand & Mode Switcher -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand Identity -->
+      <div class="flex items-center gap-3">
+        <div id="brandIconBox" class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-xs shrink-0 transition-colors">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 19h16M7 4v16M5 17L19 5" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-bold text-slate-900 tracking-tight leading-tight">Equation Explorer</h1>
+          <p class="text-[11px] text-slate-500 font-medium">Linear &amp; Quadratic Interactive Lab</p>
+        </div>
+      </div>
+
+      <!-- Mode Switcher Pill -->
+      <div class="inline-flex p-1 bg-slate-100 rounded-xl border border-slate-200/90" role="tablist" aria-label="Equation Mode">
+        <button id="modeLinearBtn" type="button" role="tab" aria-selected="true"
+          class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-blue-700 shadow-xs">
+          Linear Mode <span class="hidden md:inline font-mono text-[11px] opacity-75">(ax + by + c = 0)</span>
+        </button>
+        <button id="modeQuadraticBtn" type="button" role="tab" aria-selected="false"
+          class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900">
+          Quadratic Mode <span class="hidden md:inline font-mono text-[11px] opacity-75">(y = ax² + bx + c)</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <!-- Left Column: Interactive 2D Coordinate Graph Canvas (7 cols on desktop) -->
+    <section class="lg:col-span-7 flex flex-col gap-3">
+      <div class="relative bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden flex-1 min-h-[420px] sm:min-h-[520px] lg:min-h-[640px]" id="canvasContainer">
+        <!-- Engineering/Math Coordinate Canvas -->
+        <canvas id="graphCanvas" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+
+        <!-- Dynamic Edge Case / Geometric Status Badges (Top Left) -->
+        <div id="statusBadges" class="absolute top-3 left-3 flex flex-wrap gap-2 pointer-events-none max-w-[75%] z-10"></div>
+
+        <!-- Standard Viewport Controls: +, -, Reset View (Top Right) -->
+        <div class="absolute top-3 right-3 flex flex-col gap-1 bg-white/95 backdrop-blur-sm p-1.5 rounded-xl border border-slate-200 shadow-xs z-20">
+          <button id="zoomInBtn" type="button" title="Zoom In (+)" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-700 hover:bg-slate-100 active:bg-slate-200 transition font-bold text-lg">+</button>
+          <button id="zoomOutBtn" type="button" title="Zoom Out (−)" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-700 hover:bg-slate-100 active:bg-slate-200 transition font-bold text-lg">−</button>
+          <div class="h-px bg-slate-200 mx-1"></div>
+          <button id="centerViewBtn" type="button" title="Reset View (100%)" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-600 hover:bg-slate-100 active:bg-slate-200 transition" aria-label="Reset View">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="3" />
+              <path stroke-linecap="round" d="M12 2v3m0 14v3M2 12h3m14 0h3" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Degenerate Curve Overlay (a = 0 and b = 0) -->
+        <div id="invalidCurveOverlay" class="hidden absolute inset-0 bg-slate-900/10 backdrop-blur-[1.5px] flex items-center justify-center p-6 pointer-events-none z-10">
+          <div class="bg-white border-2 border-rose-500 rounded-2xl p-5 shadow-lg max-w-sm text-center">
+            <h3 id="invalidOverlayTitle" class="text-sm font-bold text-slate-900 mb-1">Degenerate Equation (a = 0, b = 0)</h3>
+            <p id="invalidOverlayDesc" class="text-xs text-slate-600 leading-relaxed">Both <span class="font-mono font-bold text-rose-600">a</span> and <span class="font-mono font-bold text-rose-600">b</span> are zero. Slide either lever left or right to plot a valid curve.</p>
+          </div>
+        </div>
+
+        <!-- Bottom Legend & Interaction Hint -->
+        <div class="absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none text-[11px] text-slate-500 z-10">
+          <div class="bg-white/90 backdrop-blur-sm px-2.5 py-1 rounded-lg border border-slate-200/80">
+            Drag to pan • Scroll or pinch to zoom
+          </div>
+          <div id="legendContainer" class="flex flex-wrap items-center gap-3 bg-white/90 backdrop-blur-sm px-3 py-1 rounded-lg border border-slate-200/80">
+            <!-- Populated dynamically per mode -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Column: Tactile Levers & Live Mathematical Analysis (5 cols on desktop) -->
+    <section class="lg:col-span-5 flex flex-col gap-5">
+
+      <!-- 1. Tactile Levers & Parameter Controls Card -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 flex flex-col gap-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider">Parameter Levers</h2>
+            <p class="text-[11px] text-slate-500">Push right to increase (+), push left to decrease (−)</p>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <!-- Step Size Selector -->
+            <div class="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200/80" title="Slider & Input Step Size">
+              <span class="text-[10px] font-semibold text-slate-500 px-1.5">Step:</span>
+              <button type="button" data-step="0.1" class="step-btn px-2 py-1 text-[11px] font-mono font-semibold rounded-md bg-white text-slate-900 shadow-2xs">0.1</button>
+              <button type="button" data-step="0.5" class="step-btn px-2 py-1 text-[11px] font-mono font-semibold rounded-md text-slate-600 hover:text-slate-900">0.5</button>
+              <button type="button" data-step="1" class="step-btn px-2 py-1 text-[11px] font-mono font-semibold rounded-md text-slate-600 hover:text-slate-900">1</button>
+            </div>
+
+            <!-- Reset Parameters Button -->
+            <button id="resetAllBtn" type="button" class="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 active:scale-95 transition">
+              Reset
+            </button>
+          </div>
+        </div>
+
+        <!-- Subtle Tip & Reset Limits Action -->
+        <div class="flex items-center justify-between text-[11px] text-slate-500 -mt-1">
+          <span>Tap any <strong class="font-mono text-slate-700">-10</strong> or <strong class="font-mono text-slate-700">+10</strong> limit pill to customize range</span>
+          <button id="resetLimitsBtn" type="button" class="text-[11px] font-semibold text-blue-600 hover:text-blue-800 hover:underline transition">
+            Reset Limits
+          </button>
+        </div>
+
+        <!-- Lever A -->
+        <div class="bg-slate-50/70 rounded-xl p-3.5 border border-slate-200/80 flex flex-col gap-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <span id="badgeA" class="w-7 h-7 rounded-lg bg-blue-600 text-white font-mono font-bold text-sm flex items-center justify-center">a</span>
+              <div>
+                <span id="labelATitle" class="text-xs sm:text-sm font-semibold text-slate-800">x-coefficient</span>
+                <span id="labelASub" class="block text-[11px] text-slate-500">Set a = 0 for horizontal line</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" data-zero="a" class="px-2 py-1 text-[11px] font-semibold rounded-md bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition">
+                Set = 0
+              </button>
+              <input type="number" id="inputA" step="0.1" value="2"
+                class="w-20 px-2 py-1 text-right font-mono text-sm font-bold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <button type="button" data-bound-coeff="a" data-bound-type="min" title="Tap to edit minimum limit for a"
+              class="limit-pill min-w-[3.25rem] px-2 py-1 rounded-md bg-white border border-slate-200/90 hover:border-blue-400 hover:bg-blue-50/60 text-[11px] font-mono font-semibold text-slate-600 hover:text-blue-700 text-center transition cursor-pointer select-none shadow-2xs">
+              -10
+            </button>
+            <input type="range" id="sliderA" min="-10" max="10" step="0.1" value="2" class="lever-slider" style="--thumb-color: #2563eb;" aria-label="Coefficient a lever" />
+            <button type="button" data-bound-coeff="a" data-bound-type="max" title="Tap to edit maximum limit for a"
+              class="limit-pill min-w-[3.25rem] px-2 py-1 rounded-md bg-white border border-slate-200/90 hover:border-blue-400 hover:bg-blue-50/60 text-[11px] font-mono font-semibold text-slate-600 hover:text-blue-700 text-center transition cursor-pointer select-none shadow-2xs">
+              +10
+            </button>
+          </div>
+        </div>
+
+        <!-- Lever B -->
+        <div class="bg-slate-50/70 rounded-xl p-3.5 border border-slate-200/80 flex flex-col gap-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <span class="w-7 h-7 rounded-lg bg-violet-600 text-white font-mono font-bold text-sm flex items-center justify-center">b</span>
+              <div>
+                <span id="labelBTitle" class="text-xs sm:text-sm font-semibold text-slate-800">y-coefficient</span>
+                <span id="labelBSub" class="block text-[11px] text-slate-500">Set b = 0 for vertical line</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" data-zero="b" class="px-2 py-1 text-[11px] font-semibold rounded-md bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition">
+                Set = 0
+              </button>
+              <input type="number" id="inputB" step="0.1" value="3"
+                class="w-20 px-2 py-1 text-right font-mono text-sm font-bold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-violet-500" />
+            </div>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <button type="button" data-bound-coeff="b" data-bound-type="min" title="Tap to edit minimum limit for b"
+              class="limit-pill min-w-[3.25rem] px-2 py-1 rounded-md bg-white border border-slate-200/90 hover:border-violet-400 hover:bg-violet-50/60 text-[11px] font-mono font-semibold text-slate-600 hover:text-violet-700 text-center transition cursor-pointer select-none shadow-2xs">
+              -10
+            </button>
+            <input type="range" id="sliderB" min="-10" max="10" step="0.1" value="3" class="lever-slider" style="--thumb-color: #7c3aed;" aria-label="Coefficient b lever" />
+            <button type="button" data-bound-coeff="b" data-bound-type="max" title="Tap to edit maximum limit for b"
+              class="limit-pill min-w-[3.25rem] px-2 py-1 rounded-md bg-white border border-slate-200/90 hover:border-violet-400 hover:bg-violet-50/60 text-[11px] font-mono font-semibold text-slate-600 hover:text-violet-700 text-center transition cursor-pointer select-none shadow-2xs">
+              +10
+            </button>
+          </div>
+        </div>
+
+        <!-- Lever C -->
+        <div class="bg-slate-50/70 rounded-xl p-3.5 border border-slate-200/80 flex flex-col gap-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <span class="w-7 h-7 rounded-lg bg-amber-600 text-white font-mono font-bold text-sm flex items-center justify-center">c</span>
+              <div>
+                <span id="labelCTitle" class="text-xs sm:text-sm font-semibold text-slate-800">Constant term</span>
+                <span id="labelCSub" class="block text-[11px] text-slate-500">Set c = 0 to pass through origin (0,0)</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" data-zero="c" class="px-2 py-1 text-[11px] font-semibold rounded-md bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition">
+                Set = 0
+              </button>
+              <input type="number" id="inputC" step="0.1" value="-6"
+                class="w-20 px-2 py-1 text-right font-mono text-sm font-bold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500" />
+            </div>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <button type="button" data-bound-coeff="c" data-bound-type="min" title="Tap to edit minimum limit for c"
+              class="limit-pill min-w-[3.25rem] px-2 py-1 rounded-md bg-white border border-slate-200/90 hover:border-amber-400 hover:bg-amber-50/60 text-[11px] font-mono font-semibold text-slate-600 hover:text-amber-700 text-center transition cursor-pointer select-none shadow-2xs">
+              -10
+            </button>
+            <input type="range" id="sliderC" min="-10" max="10" step="0.1" value="-6" class="lever-slider" style="--thumb-color: #d97706;" aria-label="Constant c lever" />
+            <button type="button" data-bound-coeff="c" data-bound-type="max" title="Tap to edit maximum limit for c"
+              class="limit-pill min-w-[3.25rem] px-2 py-1 rounded-md bg-white border border-slate-200/90 hover:border-amber-400 hover:bg-amber-50/60 text-[11px] font-mono font-semibold text-slate-600 hover:text-amber-700 text-center transition cursor-pointer select-none shadow-2xs">
+              +10
+            </button>
+          </div>
+        </div>
+
+        <!-- Graph Overlay Toggles: Linear Mode -->
+        <div id="linearToggles" class="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-slate-100">
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+            <input type="checkbox" id="toggleLinIntercepts" checked class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300" />
+            <span class="text-xs font-medium text-slate-700">x &amp; y Intercepts</span>
+          </label>
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+            <input type="checkbox" id="toggleLinPerpendicular" checked class="w-4 h-4 rounded text-amber-600 focus:ring-amber-500 border-slate-300" />
+            <span class="text-xs font-medium text-slate-700">Nearest Point to Origin (⊥)</span>
+          </label>
+        </div>
+
+        <!-- Graph Overlay Toggles: Quadratic Mode -->
+        <div id="quadraticToggles" class="hidden grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-100">
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+            <input type="checkbox" id="toggleQuadVertex" checked class="w-4 h-4 rounded text-rose-600 focus:ring-rose-500 border-slate-300" />
+            <span class="text-xs font-medium text-slate-700">Vertex (h, k)</span>
+          </label>
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+            <input type="checkbox" id="toggleQuadSymmetry" checked class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300" />
+            <span class="text-xs font-medium text-slate-700">Axis of Symmetry</span>
+          </label>
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+            <input type="checkbox" id="toggleQuadRoots" checked class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300" />
+            <span class="text-xs font-medium text-slate-700">Real Roots (x-int)</span>
+          </label>
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+            <input type="checkbox" id="toggleQuadYIntercept" checked class="w-4 h-4 rounded text-amber-600 focus:ring-amber-500 border-slate-300" />
+            <span class="text-xs font-medium text-slate-700">y-Intercept (0, c)</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- 2. Live Mathematical Analysis Panel -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 flex flex-col gap-3.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold text-slate-900 uppercase tracking-wider">Mathematical Analysis</h2>
+          <span id="analysisStatusPill" class="text-[11px] font-semibold text-slate-500">Live Evaluation</span>
+        </div>
+
+        <!-- Formatted Equation Banner inside Analysis Panel -->
+        <div class="bg-slate-900 text-white rounded-xl p-3.5 flex flex-col gap-1.5">
+          <div class="flex items-baseline justify-between gap-2">
+            <span id="primaryFormLabel" class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">General Form</span>
+            <span id="liveEquationText" class="font-mono text-sm sm:text-base font-bold text-sky-300">2x + 3y - 6 = 0</span>
+          </div>
+          <div class="h-px bg-slate-800"></div>
+          <div class="flex items-baseline justify-between gap-2">
+            <span id="secondaryFormLabel" class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Slope-Intercept</span>
+            <span id="secondaryFormText" class="font-mono text-xs sm:text-sm font-medium text-emerald-300">y = -0.67x + 2</span>
+          </div>
+        </div>
+
+        <!-- Linear Mode Properties -->
+        <div id="linearPropertiesGrid" class="flex flex-col gap-3">
+          <div class="grid grid-cols-2 gap-3">
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/70">
+              <div class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Slope (m = −a/b)</div>
+              <div id="linPropSlope" class="font-mono text-sm font-bold text-slate-900 mt-1">-0.67</div>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/70">
+              <div class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Origin Distance</div>
+              <div id="linPropDistance" class="font-mono text-sm font-bold text-amber-700 mt-1">1.66 units</div>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/70">
+              <div class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">x-Intercept (−c/a, 0)</div>
+              <div id="linPropXInt" class="font-mono text-sm font-bold text-emerald-700 mt-1">(3, 0)</div>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/70">
+              <div class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">y-Intercept (0, −c/b)</div>
+              <div id="linPropYInt" class="font-mono text-sm font-bold text-emerald-700 mt-1">(0, 2)</div>
+            </div>
+          </div>
+
+          <div class="bg-amber-50/70 rounded-xl p-3 border border-amber-200/80 flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-semibold text-amber-950">Nearest Point from Origin (0,0)</div>
+              <div class="text-[11px] text-amber-700">Foot of perpendicular: (−ac/(a²+b²), −bc/(a²+b²))</div>
+            </div>
+            <div id="linPropNearest" class="font-mono text-xs sm:text-sm font-bold text-amber-900 bg-white px-2.5 py-1 rounded-lg border border-amber-200 shrink-0">
+              (0.92, 1.38)
+            </div>
+          </div>
+        </div>
+
+        <!-- Quadratic Mode Properties -->
+        <div id="quadraticPropertiesGrid" class="hidden flex flex-col gap-3">
+          <div class="grid grid-cols-2 gap-3">
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/70">
+              <div class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Vertex (h, k)</div>
+              <div id="quadPropVertex" class="font-mono text-sm font-bold text-rose-700 mt-1">(1, -4)</div>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/70">
+              <div class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Axis of Symmetry</div>
+              <div id="quadPropSymmetry" class="font-mono text-sm font-bold text-indigo-700 mt-1">x = 1</div>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/70">
+              <div class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">Discriminant (b² − 4ac)</div>
+              <div id="quadPropDiscriminant" class="font-mono text-sm font-bold text-slate-900 mt-1">Δ = 16</div>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/70">
+              <div class="text-[10px] font-semibold text-slate-500 uppercase tracking-wider">y-Intercept (0, c)</div>
+              <div id="quadPropYInt" class="font-mono text-sm font-bold text-amber-700 mt-1">(0, -3)</div>
+            </div>
+          </div>
+
+          <div class="bg-emerald-50/70 rounded-xl p-3 border border-emerald-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-semibold text-emerald-950">Roots (ax² + bx + c = 0)</div>
+              <div id="quadRootNature" class="text-[11px] text-emerald-700">2 distinct real roots</div>
+            </div>
+            <div id="quadPropRoots" class="font-mono text-xs sm:text-sm font-bold text-emerald-900 bg-white px-2.5 py-1.5 rounded-lg border border-emerald-200 text-right shrink-0">
+              x₁ = -1, x₂ = 3
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <script>
+    /**
+     * Equation Explorer: Linear & Quadratic
+     * Single-file interactive mathematical visualization app featuring:
+     * - Linear Mode (ax + by + c = 0) & Quadratic Mode (y = ax^2 + bx + c)
+     * - Tactile levers with customizable inline bounds, numeric inputs, step selector, and Set = 0 testing
+     * - Smooth mouse wheel, drag pan, touch pinch-to-zoom, and +/- viewport controls
+     */
+    (function () {
+      const BASE_SCALE = 34; // Pixels per coordinate unit at 100% zoom
+      const MIN_SCALE = 8;
+      const MAX_SCALE = 240;
+      const EPSILON = 1e-9;
+
+      // --- Application State ---
+      const state = {
+        mode: 'linear', // 'linear' | 'quadratic'
+        step: 0.1,
+        linear: { a: 2, b: 3, c: -6 },
+        quadratic: { a: 1, b: -2, c: -3 },
+        bounds: {
+          a: { min: -10, max: 10 },
+          b: { min: -10, max: 10 },
+          c: { min: -10, max: 10 }
+        },
+        scale: BASE_SCALE,
+        offsetX: 0,
+        offsetY: 0,
+        // Linear marker visibility
+        linIntercepts: true,
+        linPerpendicular: true,
+        // Quadratic marker visibility
+        quadVertex: true,
+        quadSymmetry: true,
+        quadRoots: true,
+        quadYIntercept: true,
+        // Pointer / Touch pan & pinch state
+        isDragging: false,
+        dragStartX: 0,
+        dragStartY: 0,
+        activePointers: new Map(),
+        initialPinchDist: null,
+        initialPinchScale: BASE_SCALE
+      };
+
+      // --- DOM Elements ---
+      const canvas = document.getElementById('graphCanvas');
+      const ctx = canvas.getContext('2d');
+      const canvasContainer = document.getElementById('canvasContainer');
+
+      const brandIconBox = document.getElementById('brandIconBox');
+      const modeLinearBtn = document.getElementById('modeLinearBtn');
+      const modeQuadraticBtn = document.getElementById('modeQuadraticBtn');
+
+      const primaryFormLabel = document.getElementById('primaryFormLabel');
+      const liveEquationText = document.getElementById('liveEquationText');
+      const secondaryFormLabel = document.getElementById('secondaryFormLabel');
+      const secondaryFormText = document.getElementById('secondaryFormText');
+
+      const statusBadges = document.getElementById('statusBadges');
+      const legendContainer = document.getElementById('legendContainer');
+      const invalidCurveOverlay = document.getElementById('invalidCurveOverlay');
+      const invalidOverlayTitle = document.getElementById('invalidOverlayTitle');
+      const invalidOverlayDesc = document.getElementById('invalidOverlayDesc');
+
+      // Levers & Controls
+      const sliderA = document.getElementById('sliderA');
+      const sliderB = document.getElementById('sliderB');
+      const sliderC = document.getElementById('sliderC');
+      const inputA = document.getElementById('inputA');
+      const inputB = document.getElementById('inputB');
+      const inputC = document.getElementById('inputC');
+      const resetAllBtn = document.getElementById('resetAllBtn');
+
+      const badgeA = document.getElementById('badgeA');
+      const labelATitle = document.getElementById('labelATitle');
+      const labelASub = document.getElementById('labelASub');
+      const labelBTitle = document.getElementById('labelBTitle');
+      const labelBSub = document.getElementById('labelBSub');
+      const labelCTitle = document.getElementById('labelCTitle');
+      const labelCSub = document.getElementById('labelCSub');
+
+      // Toggles & Readout Grids
+      const linearToggles = document.getElementById('linearToggles');
+      const quadraticToggles = document.getElementById('quadraticToggles');
+      const linearPropertiesGrid = document.getElementById('linearPropertiesGrid');
+      const quadraticPropertiesGrid = document.getElementById('quadraticPropertiesGrid');
+      const analysisStatusPill = document.getElementById('analysisStatusPill');
+
+      // Linear readouts
+      const linPropSlope = document.getElementById('linPropSlope');
+      const linPropDistance = document.getElementById('linPropDistance');
+      const linPropXInt = document.getElementById('linPropXInt');
+      const linPropYInt = document.getElementById('linPropYInt');
+      const linPropNearest = document.getElementById('linPropNearest');
+
+      // Quadratic readouts
+      const quadPropVertex = document.getElementById('quadPropVertex');
+      const quadPropSymmetry = document.getElementById('quadPropSymmetry');
+      const quadPropDiscriminant = document.getElementById('quadPropDiscriminant');
+      const quadPropYInt = document.getElementById('quadPropYInt');
+      const quadRootNature = document.getElementById('quadRootNature');
+      const quadPropRoots = document.getElementById('quadPropRoots');
+
+      // --- Formatting Helpers ---
+      function formatNum(n) {
+        if (Math.abs(n) < EPSILON) return '0';
+        const rounded = Math.round(n * 100) / 100;
+        return Number.isInteger(rounded) ? rounded.toString() : rounded.toFixed(2);
+      }
+
+      function getCoeffs() {
+        return state[state.mode];
+      }
+
+      // Linear General Form: ax + by + c = 0
+      function formatLinearGeneral(a, b, c) {
+        const parts = [];
+        if (Math.abs(a) >= EPSILON) {
+          if (Math.abs(a - 1) < EPSILON) parts.push('x');
+          else if (Math.abs(a + 1) < EPSILON) parts.push('-x');
+          else parts.push(`${formatNum(a)}x`);
+        }
+        if (Math.abs(b) >= EPSILON) {
+          const absB = Math.abs(b);
+          const coeffStr = Math.abs(absB - 1) < EPSILON ? '' : formatNum(absB);
+          if (parts.length === 0) parts.push(`${b < 0 ? '-' : ''}${coeffStr}y`);
+          else parts.push(`${b < 0 ? '- ' : '+ '}${coeffStr}y`);
+        }
+        if (Math.abs(c) >= EPSILON) {
+          const absC = Math.abs(c);
+          if (parts.length === 0) parts.push(`${c < 0 ? '-' : ''}${formatNum(absC)}`);
+          else parts.push(`${c < 0 ? '- ' : '+ '}${formatNum(absC)}`);
+        }
+        return parts.length === 0 ? '0 = 0' : `${parts.join(' ')} = 0`;
+      }
+
+      function formatLinearSlopeIntercept(a, b, c) {
+        if (Math.abs(a) < EPSILON && Math.abs(b) < EPSILON) return 'Degenerate (0 = 0)';
+        if (Math.abs(b) < EPSILON) return `x = ${formatNum(-c / a)} (Vertical)`;
+        if (Math.abs(a) < EPSILON) return `y = ${formatNum(-c / b)} (Horizontal)`;
+        const m = -a / b;
+        const k = -c / b;
+        const mStr = Math.abs(m - 1) < EPSILON ? 'x' : (Math.abs(m + 1) < EPSILON ? '-x' : `${formatNum(m)}x`);
+        if (Math.abs(k) < EPSILON) return `y = ${mStr}`;
+        return `y = ${mStr} ${k < 0 ? '-' : '+'} ${formatNum(Math.abs(k))}`;
+      }
+
+      // Quadratic Standard Form: y = ax² + bx + c
+      function formatQuadraticStandard(a, b, c) {
+        const parts = [];
+        if (Math.abs(a) >= EPSILON) {
+          if (Math.abs(a - 1) < EPSILON) parts.push('x²');
+          else if (Math.abs(a + 1) < EPSILON) parts.push('-x²');
+          else parts.push(`${formatNum(a)}x²`);
+        }
+        if (Math.abs(b) >= EPSILON) {
+          const absB = Math.abs(b);
+          const coeffStr = Math.abs(absB - 1) < EPSILON ? '' : formatNum(absB);
+          if (parts.length === 0) parts.push(`${b < 0 ? '-' : ''}${coeffStr}x`);
+          else parts.push(`${b < 0 ? '- ' : '+ '}${coeffStr}x`);
+        }
+        if (Math.abs(c) >= EPSILON) {
+          const absC = Math.abs(c);
+          if (parts.length === 0) parts.push(`${c < 0 ? '-' : ''}${formatNum(absC)}`);
+          else parts.push(`${c < 0 ? '- ' : '+ '}${formatNum(absC)}`);
+        }
+        return parts.length === 0 ? 'y = 0' : `y = ${parts.join(' ')}`;
+      }
+
+      // Quadratic Vertex Form: y = a(x - h)² + k
+      function formatQuadraticVertexForm(a, b, c) {
+        if (Math.abs(a) < EPSILON) {
+          if (Math.abs(b) < EPSILON) return `y = ${formatNum(c)} (Constant)`;
+          const bStr = Math.abs(b - 1) < EPSILON ? 'x' : (Math.abs(b + 1) < EPSILON ? '-x' : `${formatNum(b)}x`);
+          if (Math.abs(c) < EPSILON) return `y = ${bStr} (Linear)`;
+          return `y = ${bStr} ${c < 0 ? '-' : '+'} ${formatNum(Math.abs(c))} (Linear)`;
+        }
+        const h = -b / (2 * a);
+        const k = c - (b * b) / (4 * a);
+        const aStr = Math.abs(a - 1) < EPSILON ? '' : (Math.abs(a + 1) < EPSILON ? '-' : formatNum(a));
+        let sqPart = 'x²';
+        if (Math.abs(h) >= EPSILON) {
+          sqPart = `(x ${h > 0 ? '-' : '+'} ${formatNum(Math.abs(h))})²`;
+        }
+        if (Math.abs(k) < EPSILON) return `y = ${aStr}${sqPart}`;
+        return `y = ${aStr}${sqPart} ${k < 0 ? '-' : '+'} ${formatNum(Math.abs(k))}`;
+      }
+
+      // --- Mode & Step Switching ---
+      function switchMode(newMode) {
+        if (state.mode === newMode) return;
+        state.mode = newMode;
+        const isLinear = newMode === 'linear';
+
+        modeLinearBtn.setAttribute('aria-selected', isLinear ? 'true' : 'false');
+        modeQuadraticBtn.setAttribute('aria-selected', !isLinear ? 'true' : 'false');
+
+        if (isLinear) {
+          modeLinearBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-blue-700 shadow-xs';
+          modeQuadraticBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900';
+
+          brandIconBox.className = 'w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-xs shrink-0 transition-colors';
+          brandIconBox.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 19h16M7 4v16M5 17L19 5" /></svg>`;
+
+          primaryFormLabel.textContent = 'General Form';
+          secondaryFormLabel.textContent = 'Slope-Intercept';
+
+          badgeA.className = 'w-7 h-7 rounded-lg bg-blue-600 text-white font-mono font-bold text-sm flex items-center justify-center';
+          sliderA.style.setProperty('--thumb-color', '#2563eb');
+          labelATitle.textContent = 'x-coefficient';
+          labelASub.textContent = 'Set a = 0 for horizontal line';
+          labelBTitle.textContent = 'y-coefficient';
+          labelBSub.textContent = 'Set b = 0 for vertical line';
+          labelCTitle.textContent = 'Constant term';
+          labelCSub.textContent = 'Set c = 0 to pass through origin (0,0)';
+
+          linearToggles.classList.remove('hidden');
+          quadraticToggles.classList.add('hidden');
+          linearPropertiesGrid.classList.remove('hidden');
+          quadraticPropertiesGrid.classList.add('hidden');
+          analysisStatusPill.textContent = 'Live Evaluation';
+          analysisStatusPill.className = 'text-[11px] font-semibold text-slate-500';
+
+          legendContainer.innerHTML = `
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-blue-600 inline-block"></span>Line</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span>Intercepts</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></span>Nearest to (0,0)</span>
+          `;
+        } else {
+          modeQuadraticBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-indigo-700 shadow-xs';
+          modeLinearBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900';
+
+          brandIconBox.className = 'w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-xs shrink-0 transition-colors';
+          brandIconBox.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 5c2.5 13 13.5 13 16 0" /><path stroke-linecap="round" stroke-linejoin="round" d="M3 18h18M12 3v18" stroke-opacity="0.45" /></svg>`;
+
+          primaryFormLabel.textContent = 'Standard Form';
+          secondaryFormLabel.textContent = 'Vertex Form';
+
+          badgeA.className = 'w-7 h-7 rounded-lg bg-indigo-600 text-white font-mono font-bold text-sm flex items-center justify-center';
+          sliderA.style.setProperty('--thumb-color', '#4f46e5');
+          labelATitle.textContent = 'Quadratic coeff. (x²)';
+          labelASub.textContent = 'Set a = 0 to collapse into linear line';
+          labelBTitle.textContent = 'Linear coeff. (x)';
+          labelBSub.textContent = 'Controls horizontal vertex shift';
+          labelCTitle.textContent = 'Constant term';
+          labelCSub.textContent = 'Sets y-intercept (0, c)';
+
+          linearToggles.classList.add('hidden');
+          quadraticToggles.classList.remove('hidden');
+          linearPropertiesGrid.classList.add('hidden');
+          quadraticPropertiesGrid.classList.remove('hidden');
+
+          legendContainer.innerHTML = `
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-indigo-600 inline-block"></span>Parabola</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span>Vertex</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span>Roots</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></span>y-Int</span>
+          `;
+        }
+
+        const { a, b, c } = getCoeffs();
+        syncInputsFromState(a, b, c);
+        updateReadouts();
+        render();
+      }
+
+      function setStepSize(newStep) {
+        state.step = newStep;
+        [sliderA, sliderB, sliderC, inputA, inputB, inputC].forEach((el) => {
+          el.step = newStep;
+        });
+        document.querySelectorAll('.step-btn').forEach((btn) => {
+          const isMatch = parseFloat(btn.getAttribute('data-step')) === newStep;
+          btn.className = isMatch
+            ? 'step-btn px-2 py-1 text-[11px] font-mono font-semibold rounded-md bg-white text-slate-900 shadow-2xs'
+            : 'step-btn px-2 py-1 text-[11px] font-mono font-semibold rounded-md text-slate-600 hover:text-slate-900';
+        });
+      }
+
+      function syncInputsFromState(a, b, c) {
+        const vals = { a, b, c };
+        const sliders = { a: sliderA, b: sliderB, c: sliderC };
+        const inputs = { a: inputA, b: inputB, c: inputC };
+
+        ['a', 'b', 'c'].forEach((coeff) => {
+          const { min, max } = state.bounds[coeff];
+          sliders[coeff].min = min;
+          sliders[coeff].max = max;
+          sliders[coeff].value = Math.max(min, Math.min(max, vals[coeff]));
+          inputs[coeff].value = vals[coeff];
+        });
+        syncBoundPills();
+      }
+
+      function formatBoundLabel(val) {
+        const clean = Math.round(val * 1000) / 1000;
+        return clean > 0 ? `+${clean}` : `${clean}`;
+      }
+
+      function syncBoundPills() {
+        document.querySelectorAll('.limit-pill').forEach((pill) => {
+          const coeff = pill.getAttribute('data-bound-coeff');
+          const type = pill.getAttribute('data-bound-type');
+          if (!coeff || !type) return;
+          pill.textContent = formatBoundLabel(state.bounds[coeff][type]);
+        });
+      }
+
+      function updateParameterBound(coeff, type, rawVal) {
+        let parsed = parseFloat(rawVal);
+        if (Number.isNaN(parsed) || !Number.isFinite(parsed)) {
+          syncBoundPills();
+          return;
+        }
+        parsed = Math.round(parsed * 1000) / 1000;
+        const minGap = Math.max(0.1, state.step);
+
+        if (type === 'min') {
+          state.bounds[coeff].min = parsed;
+          if (parsed >= state.bounds[coeff].max) {
+            state.bounds[coeff].max = Math.round((parsed + minGap * 10) * 1000) / 1000;
+          }
+        } else {
+          state.bounds[coeff].max = parsed;
+          if (parsed <= state.bounds[coeff].min) {
+            state.bounds[coeff].min = Math.round((parsed - minGap * 10) * 1000) / 1000;
+          }
+        }
+
+        const { min, max } = state.bounds[coeff];
+        const sliderMap = { a: sliderA, b: sliderB, c: sliderC };
+        sliderMap[coeff].min = min;
+        sliderMap[coeff].max = max;
+
+        // Clamp current parameter value if it falls outside the new customized bounds
+        const currentVal = state[state.mode][coeff];
+        const clampedVal = Math.max(min, Math.min(max, currentVal));
+        setCoefficient(coeff, clampedVal);
+        syncBoundPills();
+      }
+
+      function startEditingBoundPill(pill) {
+        if (pill.dataset.editing === 'true') return;
+        pill.dataset.editing = 'true';
+
+        const coeff = pill.getAttribute('data-bound-coeff');
+        const type = pill.getAttribute('data-bound-type');
+        const currentBound = state.bounds[coeff][type];
+
+        const editor = document.createElement('input');
+        editor.type = 'number';
+        editor.step = 'any';
+        editor.value = currentBound;
+        editor.setAttribute('aria-label', `Edit ${type} limit for ${coeff}`);
+        editor.className = 'w-16 px-1.5 py-0.5 rounded-md bg-white border-2 border-blue-500 text-[11px] font-mono font-bold text-slate-900 text-center focus:outline-none shadow-xs';
+
+        pill.replaceWith(editor);
+        editor.focus();
+        editor.select();
+
+        let committed = false;
+        const commit = () => {
+          if (committed) return;
+          committed = true;
+          pill.dataset.editing = 'false';
+          const newVal = editor.value;
+          editor.replaceWith(pill);
+          updateParameterBound(coeff, type, newVal);
+        };
+
+        const cancel = () => {
+          if (committed) return;
+          committed = true;
+          pill.dataset.editing = 'false';
+          editor.replaceWith(pill);
+          syncBoundPills();
+        };
+
+        editor.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            commit();
+          } else if (e.key === 'Escape') {
+            e.preventDefault();
+            cancel();
+          }
+        });
+        editor.addEventListener('blur', commit);
+      }
+
+      // --- Coordinate Conversions ---
+      function mathToScreen(x, y, width, height) {
+        const originX = width / 2 + state.offsetX;
+        const originY = height / 2 + state.offsetY;
+        return {
+          sx: originX + x * state.scale,
+          sy: originY - y * state.scale
+        };
+      }
+
+      function screenToMath(sx, sy, width, height) {
+        const originX = width / 2 + state.offsetX;
+        const originY = height / 2 + state.offsetY;
+        return {
+          x: (sx - originX) / state.scale,
+          y: (originY - sy) / state.scale
+        };
+      }
+
+      // --- Smooth Focal Zoom Helper ---
+      function applyZoomFactor(factor, focalScreenX = null, focalScreenY = null) {
+        const rect = canvasContainer.getBoundingClientRect();
+        const cx = focalScreenX !== null ? focalScreenX : rect.width / 2;
+        const cy = focalScreenY !== null ? focalScreenY : rect.height / 2;
+
+        const oldScale = state.scale;
+        const newScale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, oldScale * factor));
+        if (Math.abs(newScale - oldScale) < 1e-6) return;
+
+        const mathBefore = screenToMath(cx, cy, rect.width, rect.height);
+        state.scale = newScale;
+        const screenAfter = mathToScreen(mathBefore.x, mathBefore.y, rect.width, rect.height);
+        state.offsetX += cx - screenAfter.sx;
+        state.offsetY += cy - screenAfter.sy;
+
+        render();
+      }
+
+      // --- Canvas Sizing & High-DPI Setup ---
+      function resizeCanvas() {
+        const rect = canvasContainer.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        render();
+      }
+
+      // --- Update UI Readouts & Edge Case Badges ---
+      function updateReadouts() {
+        const { a, b, c } = getCoeffs();
+        const isAZero = Math.abs(a) < EPSILON;
+        const isBZero = Math.abs(b) < EPSILON;
+        const isCZero = Math.abs(c) < EPSILON;
+
+        if (state.mode === 'linear') {
+          liveEquationText.textContent = formatLinearGeneral(a, b, c);
+          secondaryFormText.textContent = formatLinearSlopeIntercept(a, b, c);
+
+          const badges = [];
+          if (isAZero && isBZero) {
+            invalidOverlayTitle.textContent = 'Degenerate Line (a = 0, b = 0)';
+            invalidOverlayDesc.innerHTML = 'Both <span class="font-mono font-bold text-rose-600">a</span> and <span class="font-mono font-bold text-rose-600">b</span> cannot be zero simultaneously. Slide either lever left or right.';
+            invalidCurveOverlay.classList.remove('hidden');
+            badges.push({ text: 'Invalid Line (a = 0, b = 0)', classes: 'bg-rose-600 text-white border-rose-700' });
+          } else {
+            invalidCurveOverlay.classList.add('hidden');
+            if (isAZero) badges.push({ text: 'Parallel to x-axis (a = 0)', classes: 'bg-blue-600 text-white border-blue-700' });
+            if (isBZero) badges.push({ text: 'Parallel to y-axis (b = 0)', classes: 'bg-violet-600 text-white border-violet-700' });
+            if (isCZero) badges.push({ text: 'Passes through Origin (0, 0)', classes: 'bg-emerald-600 text-white border-emerald-700' });
+          }
+
+          statusBadges.innerHTML = badges.map(badge =>
+            `<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold shadow-2xs border ${badge.classes}">${badge.text}</span>`
+          ).join('');
+
+          if (isAZero && isBZero) {
+            linPropSlope.textContent = 'Undefined';
+            linPropDistance.textContent = 'N/A';
+            linPropXInt.textContent = 'None';
+            linPropYInt.textContent = 'None';
+            linPropNearest.textContent = 'N/A';
+            return;
+          }
+
+          linPropSlope.textContent = isBZero ? 'Undefined (∞)' : (isAZero ? '0 (Horizontal)' : formatNum(-a / b));
+          linPropXInt.textContent = isAZero ? (isCZero ? 'All x (y = 0)' : 'None (Parallel)') : `(${formatNum(-c / a)}, 0)`;
+          linPropYInt.textContent = isBZero ? (isCZero ? 'All y (x = 0)' : 'None (Parallel)') : `(0, ${formatNum(-c / b)})`;
+
+          const denom = a * a + b * b;
+          const nx = (-a * c) / denom;
+          const ny = (-b * c) / denom;
+          const dist = Math.abs(c) / Math.sqrt(denom);
+          linPropDistance.textContent = `${formatNum(dist)} units`;
+          linPropNearest.textContent = `(${formatNum(nx)}, ${formatNum(ny)})`;
+        } else {
+          // Quadratic Mode
+          liveEquationText.textContent = formatQuadraticStandard(a, b, c);
+          secondaryFormText.textContent = formatQuadraticVertexForm(a, b, c);
+
+          const badges = [];
+          if (isAZero) {
+            if (isBZero) {
+              invalidOverlayTitle.textContent = 'Constant Line (a = 0, b = 0)';
+              invalidOverlayDesc.innerHTML = 'With <span class="font-mono font-bold text-rose-600">a = 0</span> and <span class="font-mono font-bold text-rose-600">b = 0</span>, the equation becomes <span class="font-mono font-semibold">y = c</span>. Slide <span class="font-mono font-semibold">a</span> to form a parabola.';
+              invalidCurveOverlay.classList.remove('hidden');
+              badges.push({ text: 'Constant Line (a = 0, b = 0)', classes: 'bg-rose-600 text-white border-rose-700' });
+            } else {
+              invalidCurveOverlay.classList.add('hidden');
+              badges.push({ text: 'Collapsed to Linear (a = 0 → y = bx + c)', classes: 'bg-amber-600 text-white border-amber-700' });
+            }
+            if (isCZero && !isBZero) {
+              badges.push({ text: 'Passes through Origin (0, 0)', classes: 'bg-emerald-600 text-white border-emerald-700' });
+            }
+
+            statusBadges.innerHTML = badges.map(badge =>
+              `<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold shadow-2xs border ${badge.classes}">${badge.text}</span>`
+            ).join('');
+
+            quadPropVertex.textContent = 'None (Linear)';
+            quadPropSymmetry.textContent = 'None (Linear)';
+            quadPropDiscriminant.textContent = 'N/A (a = 0)';
+            quadPropYInt.textContent = `(0, ${formatNum(c)})`;
+
+            analysisStatusPill.textContent = 'Linear Collapse (a = 0)';
+            analysisStatusPill.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800';
+
+            quadRootNature.textContent = isBZero ? 'Constant horizontal line' : '1 linear root (bx + c = 0)';
+            quadPropRoots.textContent = isBZero ? (isCZero ? 'All real x' : 'No solution') : `x = ${formatNum(-c / b)}`;
+            return;
+          }
+
+          invalidCurveOverlay.classList.add('hidden');
+          if (a > 0) {
+            badges.push({ text: 'Opens Upward (a > 0)', classes: 'bg-indigo-600 text-white border-indigo-700' });
+          } else {
+            badges.push({ text: 'Opens Downward (a < 0)', classes: 'bg-violet-600 text-white border-violet-700' });
+          }
+          if (isCZero) {
+            badges.push({ text: 'Passes through Origin (0, 0)', classes: 'bg-slate-800 text-white border-slate-900' });
+          }
+
+          const h = -b / (2 * a);
+          const k = c - (b * b) / (4 * a);
+          quadPropVertex.textContent = `(${formatNum(h)}, ${formatNum(k)})`;
+          quadPropSymmetry.textContent = `x = ${formatNum(h)}`;
+          quadPropYInt.textContent = `(0, ${formatNum(c)})`;
+
+          const delta = b * b - 4 * a * c;
+          quadPropDiscriminant.textContent = `Δ = ${formatNum(delta)}`;
+
+          if (delta > EPSILON) {
+            const sqrtD = Math.sqrt(delta);
+            const r1 = (-b - sqrtD) / (2 * a);
+            const r2 = (-b + sqrtD) / (2 * a);
+            const minR = Math.min(r1, r2);
+            const maxR = Math.max(r1, r2);
+
+            analysisStatusPill.textContent = 'Δ > 0 • 2 Real Roots';
+            analysisStatusPill.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800';
+            badges.push({ text: '2 Distinct Real Roots', classes: 'bg-emerald-600 text-white border-emerald-700' });
+            quadRootNature.textContent = '2 distinct real roots (Δ > 0)';
+            quadPropRoots.textContent = `x₁ = ${formatNum(minR)}, x₂ = ${formatNum(maxR)}`;
+          } else if (Math.abs(delta) <= EPSILON) {
+            const r = -b / (2 * a);
+            analysisStatusPill.textContent = 'Δ = 0 • 1 Repeated Root';
+            analysisStatusPill.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-100 text-sky-800';
+            badges.push({ text: '1 Repeated Root', classes: 'bg-sky-600 text-white border-sky-700' });
+            quadRootNature.textContent = '1 repeated real root (Δ = 0)';
+            quadPropRoots.textContent = `x = ${formatNum(r)}`;
+          } else {
+            const realPart = -b / (2 * a);
+            const imagPart = Math.sqrt(Math.abs(delta)) / Math.abs(2 * a);
+            analysisStatusPill.textContent = 'Δ < 0 • Complex Roots';
+            analysisStatusPill.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-100 text-rose-800';
+            badges.push({ text: '2 Complex Roots', classes: 'bg-rose-600 text-white border-rose-700' });
+            quadRootNature.textContent = '2 complex conjugate roots (Δ < 0)';
+            const realStr = Math.abs(realPart) < EPSILON ? '' : `${formatNum(realPart)} `;
+            quadPropRoots.textContent = `x = ${realStr}± ${formatNum(imagPart)}i`;
+          }
+
+          statusBadges.innerHTML = badges.map(badge =>
+            `<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold shadow-2xs border ${badge.classes}">${badge.text}</span>`
+          ).join('');
+        }
+      }
+
+      // --- Main Canvas Render Loop ---
+      function render() {
+        const rect = canvasContainer.getBoundingClientRect();
+        const width = rect.width;
+        const height = rect.height;
+
+        ctx.clearRect(0, 0, width, height);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, width, height);
+
+        const originX = width / 2 + state.offsetX;
+        const originY = height / 2 + state.offsetY;
+
+        // Adaptive tick intervals based on zoom level
+        let gridStep = 1;
+        if (state.scale < 14) gridStep = 5;
+        else if (state.scale < 24) gridStep = 2;
+        else if (state.scale > 85) gridStep = 0.5;
+        else if (state.scale > 165) gridStep = 0.25;
+
+        const topLeftMath = screenToMath(0, 0, width, height);
+        const bottomRightMath = screenToMath(width, height, width, height);
+
+        const minX = Math.floor(topLeftMath.x / gridStep) * gridStep;
+        const maxX = Math.ceil(bottomRightMath.x / gridStep) * gridStep;
+        const minY = Math.floor(bottomRightMath.y / gridStep) * gridStep;
+        const maxY = Math.ceil(topLeftMath.y / gridStep) * gridStep;
+
+        // 1. Engineering Grid Lines
+        ctx.lineWidth = 1;
+        for (let x = minX; x <= maxX; x += gridStep) {
+          const sx = originX + x * state.scale;
+          const isMajor = Math.abs(Math.round(x / gridStep) % 5) === 0;
+          ctx.strokeStyle = isMajor ? '#e2e8f0' : '#f1f5f9';
+          ctx.beginPath();
+          ctx.moveTo(sx, 0);
+          ctx.lineTo(sx, height);
+          ctx.stroke();
+        }
+        for (let y = minY; y <= maxY; y += gridStep) {
+          const sy = originY - y * state.scale;
+          const isMajor = Math.abs(Math.round(y / gridStep) % 5) === 0;
+          ctx.strokeStyle = isMajor ? '#e2e8f0' : '#f1f5f9';
+          ctx.beginPath();
+          ctx.moveTo(0, sy);
+          ctx.lineTo(width, sy);
+          ctx.stroke();
+        }
+
+        // 2. Principal X and Y Axes
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 1.75;
+        if (originY >= 0 && originY <= height) {
+          ctx.beginPath();
+          ctx.moveTo(0, originY);
+          ctx.lineTo(width, originY);
+          ctx.stroke();
+        }
+        if (originX >= 0 && originX <= width) {
+          ctx.beginPath();
+          ctx.moveTo(originX, 0);
+          ctx.lineTo(originX, height);
+          ctx.stroke();
+        }
+
+        // 3. Axis Ticks & Monospace Labels
+        ctx.font = '500 11px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#64748b';
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        const labelY = Math.min(Math.max(originY + 6, 8), height - 20);
+        for (let x = minX; x <= maxX; x += gridStep) {
+          if (Math.abs(x) < EPSILON) continue;
+          const sx = originX + x * state.scale;
+          if (sx < 16 || sx > width - 16) continue;
+          if (originY >= 0 && originY <= height) {
+            ctx.beginPath();
+            ctx.moveTo(sx, originY - 4);
+            ctx.lineTo(sx, originY + 4);
+            ctx.strokeStyle = '#64748b';
+            ctx.lineWidth = 1.25;
+            ctx.stroke();
+          }
+          ctx.fillText(Number.isInteger(x) ? x.toString() : formatNum(x), sx, labelY);
+        }
+
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        const labelX = Math.min(Math.max(originX - 8, 30), width - 8);
+        for (let y = minY; y <= maxY; y += gridStep) {
+          if (Math.abs(y) < EPSILON) continue;
+          const sy = originY - y * state.scale;
+          if (sy < 14 || sy > height - 14) continue;
+          if (originX >= 0 && originX <= width) {
+            ctx.beginPath();
+            ctx.moveTo(originX - 4, sy);
+            ctx.lineTo(originX + 4, sy);
+            ctx.strokeStyle = '#64748b';
+            ctx.lineWidth = 1.25;
+            ctx.stroke();
+          }
+          ctx.fillText(Number.isInteger(y) ? y.toString() : formatNum(y), labelX, sy);
+        }
+
+        // Origin (0,0) Marker
+        if (originX >= -10 && originX <= width + 10 && originY >= -10 && originY <= height + 10) {
+          ctx.fillStyle = '#475569';
+          ctx.beginPath();
+          ctx.arc(originX, originY, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.textAlign = 'right';
+          ctx.textBaseline = 'top';
+          ctx.fillText('0', originX - 7, originY + 6);
+        }
+
+        // 4. Plot Curve & Geometric Annotations
+        const { a, b, c } = getCoeffs();
+        const isAZero = Math.abs(a) < EPSILON;
+        const isBZero = Math.abs(b) < EPSILON;
+
+        if (state.mode === 'linear') {
+          if (isAZero && isBZero) return;
+
+          const pad = 2;
+          const xLeft = topLeftMath.x - pad;
+          const xRight = bottomRightMath.x + pad;
+          const yBottom = bottomRightMath.y - pad;
+          const yTop = topLeftMath.y + pad;
+
+          let p1, p2;
+          if (Math.abs(b) > Math.abs(a)) {
+            p1 = mathToScreen(xLeft, (-a * xLeft - c) / b, width, height);
+            p2 = mathToScreen(xRight, (-a * xRight - c) / b, width, height);
+          } else {
+            p1 = mathToScreen((-b * yBottom - c) / a, yBottom, width, height);
+            p2 = mathToScreen((-b * yTop - c) / a, yTop, width, height);
+          }
+
+          ctx.save();
+          ctx.strokeStyle = 'rgba(37, 99, 235, 0.14)';
+          ctx.lineWidth = 8;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(p1.sx, p1.sy);
+          ctx.lineTo(p2.sx, p2.sy);
+          ctx.stroke();
+
+          ctx.strokeStyle = '#2563eb';
+          ctx.lineWidth = 2.8;
+          ctx.beginPath();
+          ctx.moveTo(p1.sx, p1.sy);
+          ctx.lineTo(p2.sx, p2.sy);
+          ctx.stroke();
+          ctx.restore();
+
+          // Dashed Perpendicular Line from Origin to Nearest Point
+          if (state.linPerpendicular) {
+            const denom = a * a + b * b;
+            const nx = (-a * c) / denom;
+            const ny = (-b * c) / denom;
+            const nearestScreen = mathToScreen(nx, ny, width, height);
+
+            if (Math.hypot(nx, ny) > 0.02) {
+              ctx.save();
+              ctx.setLineDash([5, 5]);
+              ctx.strokeStyle = '#d97706';
+              ctx.lineWidth = 2;
+              ctx.beginPath();
+              ctx.moveTo(originX, originY);
+              ctx.lineTo(nearestScreen.sx, nearestScreen.sy);
+              ctx.stroke();
+              ctx.restore();
+
+              // Right-angle corner square at foot of perpendicular
+              const len = Math.hypot(nearestScreen.sx - originX, nearestScreen.sy - originY);
+              if (len > 18) {
+                const ux = (originX - nearestScreen.sx) / len;
+                const uy = (originY - nearestScreen.sy) / len;
+                const vx = -uy;
+                const vy = ux;
+                const sq = 8;
+                ctx.save();
+                ctx.strokeStyle = '#d97706';
+                ctx.lineWidth = 1.4;
+                ctx.beginPath();
+                ctx.moveTo(nearestScreen.sx + ux * sq, nearestScreen.sy + uy * sq);
+                ctx.lineTo(nearestScreen.sx + (ux + vx) * sq, nearestScreen.sy + (uy + vy) * sq);
+                ctx.lineTo(nearestScreen.sx + vx * sq, nearestScreen.sy + vy * sq);
+                ctx.stroke();
+                ctx.restore();
+              }
+            }
+
+            drawPointMarker(
+              nearestScreen.sx,
+              nearestScreen.sy,
+              '#f59e0b',
+              `P(${formatNum(nx)}, ${formatNum(ny)})`,
+              nx >= 0 ? 'left' : 'right',
+              ny >= 0 ? 'bottom' : 'top'
+            );
+          }
+
+          // x & y Intercepts
+          if (state.linIntercepts) {
+            if (!isAZero) {
+              const xInt = -c / a;
+              const sXInt = mathToScreen(xInt, 0, width, height);
+              drawPointMarker(sXInt.sx, sXInt.sy, '#10b981', `(${formatNum(xInt)}, 0)`, 'center', 'top');
+            }
+            if (!isBZero) {
+              const yInt = -c / b;
+              const isOrigin = !isAZero && Math.abs(c) < EPSILON;
+              if (!isOrigin) {
+                const sYInt = mathToScreen(0, yInt, width, height);
+                drawPointMarker(sYInt.sx, sYInt.sy, '#10b981', `(0, ${formatNum(yInt)})`, 'left', 'middle');
+              }
+            }
+          }
+        } else {
+          // Quadratic Mode: y = ax² + bx + c
+          if (!isAZero && state.quadSymmetry) {
+            const h = -b / (2 * a);
+            const symScreen = mathToScreen(h, 0, width, height);
+            if (symScreen.sx >= -20 && symScreen.sx <= width + 20) {
+              ctx.save();
+              ctx.setLineDash([6, 6]);
+              ctx.strokeStyle = 'rgba(79, 70, 229, 0.5)';
+              ctx.lineWidth = 1.8;
+              ctx.beginPath();
+              ctx.moveTo(symScreen.sx, 0);
+              ctx.lineTo(symScreen.sx, height);
+              ctx.stroke();
+
+              ctx.setLineDash([]);
+              ctx.font = '600 11px "JetBrains Mono", monospace';
+              ctx.fillStyle = '#4338ca';
+              ctx.textAlign = symScreen.sx > width - 95 ? 'right' : 'left';
+              ctx.textBaseline = 'top';
+              ctx.fillText(`x = ${formatNum(h)}`, symScreen.sx + (symScreen.sx > width - 95 ? -8 : 8), 44);
+              ctx.restore();
+            }
+          }
+
+          const stepPx = 2;
+          const numSteps = Math.ceil((width + 40) / stepPx);
+          ctx.save();
+          ctx.beginPath();
+          let started = false;
+          for (let i = 0; i <= numSteps; i++) {
+            const sx = -20 + i * stepPx;
+            const mathX = screenToMath(sx, 0, width, height).x;
+            const mathY = a * mathX * mathX + b * mathX + c;
+            const sy = originY - mathY * state.scale;
+            const clampedSy = Math.max(-height * 2, Math.min(height * 3, sy));
+            if (!started) {
+              ctx.moveTo(sx, clampedSy);
+              started = true;
+            } else {
+              ctx.lineTo(sx, clampedSy);
+            }
+          }
+          ctx.strokeStyle = 'rgba(79, 70, 229, 0.14)';
+          ctx.lineWidth = 8;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.stroke();
+
+          ctx.strokeStyle = '#4f46e5';
+          ctx.lineWidth = 2.8;
+          ctx.stroke();
+          ctx.restore();
+
+          // y-Intercept (0, c)
+          if (state.quadYIntercept) {
+            const sYInt = mathToScreen(0, c, width, height);
+            drawPointMarker(sYInt.sx, sYInt.sy, '#f59e0b', `(0, ${formatNum(c)})`, 'left', 'middle');
+          }
+
+          // Real Roots
+          if (state.quadRoots) {
+            if (isAZero) {
+              if (!isBZero) {
+                const rootX = -c / b;
+                const sRoot = mathToScreen(rootX, 0, width, height);
+                drawPointMarker(sRoot.sx, sRoot.sy, '#10b981', `(${formatNum(rootX)}, 0)`, 'center', 'top');
+              }
+            } else {
+              const delta = b * b - 4 * a * c;
+              if (delta > EPSILON) {
+                const sqrtD = Math.sqrt(delta);
+                const r1 = (-b - sqrtD) / (2 * a);
+                const r2 = (-b + sqrtD) / (2 * a);
+                const leftRoot = Math.min(r1, r2);
+                const rightRoot = Math.max(r1, r2);
+                const sR1 = mathToScreen(leftRoot, 0, width, height);
+                const sR2 = mathToScreen(rightRoot, 0, width, height);
+                drawPointMarker(sR1.sx, sR1.sy, '#10b981', `(${formatNum(leftRoot)}, 0)`, 'right', 'top');
+                drawPointMarker(sR2.sx, sR2.sy, '#10b981', `(${formatNum(rightRoot)}, 0)`, 'left', 'top');
+              } else if (Math.abs(delta) <= EPSILON) {
+                const r = -b / (2 * a);
+                const sR = mathToScreen(r, 0, width, height);
+                drawPointMarker(sR.sx, sR.sy, '#10b981', `(${formatNum(r)}, 0)`, 'center', 'top');
+              }
+            }
+          }
+
+          // Vertex (h, k)
+          if (!isAZero && state.quadVertex) {
+            const h = -b / (2 * a);
+            const k = c - (b * b) / (4 * a);
+            const sVertex = mathToScreen(h, k, width, height);
+            drawPointMarker(sVertex.sx, sVertex.sy, '#f43f5e', `V(${formatNum(h)}, ${formatNum(k)})`, 'center', a > 0 ? 'top' : 'bottom');
+          }
+        }
+      }
+
+      // Render Coordinate Point Markers & Pill Labels
+      function drawPointMarker(sx, sy, color, label, align = 'left', baseline = 'bottom') {
+        const rect = canvasContainer.getBoundingClientRect();
+        if (sx < -40 || sx > rect.width + 40 || sy < -40 || sy > rect.height + 40) return;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(sx, sy, 5.5, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+
+        ctx.font = '600 11px "JetBrains Mono", monospace';
+        const textWidth = ctx.measureText(label).width;
+        const padX = 6;
+        const boxW = textWidth + padX * 2;
+        const boxH = 20;
+
+        let bx = sx + 9;
+        let by = sy - boxH - 6;
+
+        if (align === 'right') bx = sx - boxW - 9;
+        else if (align === 'center') bx = sx - boxW / 2;
+
+        if (baseline === 'top') by = sy + 9;
+        else if (baseline === 'middle') by = sy - boxH / 2;
+
+        bx = Math.max(6, Math.min(rect.width - boxW - 6, bx));
+        by = Math.max(6, Math.min(rect.height - boxH - 6, by));
+
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+        ctx.beginPath();
+        ctx.roundRect(bx, by, boxW, boxH, 6);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, bx + padX, by + boxH / 2 + 0.5);
+        ctx.restore();
+      }
+
+      // --- Coefficient Lever Synchronization ---
+      function setCoefficient(coeff, rawVal) {
+        let val = parseFloat(rawVal);
+        if (Number.isNaN(val)) val = 0;
+        // Round cleanly to avoid floating-point drift (e.g., 0.30000000000000004)
+        val = Math.round(val * 1000) / 1000;
+        const { min, max } = state.bounds[coeff];
+        const clampedSlider = Math.max(min, Math.min(max, val));
+
+        state[state.mode][coeff] = val;
+
+        if (coeff === 'a') {
+          sliderA.value = clampedSlider;
+          if (document.activeElement !== inputA) inputA.value = val;
+        } else if (coeff === 'b') {
+          sliderB.value = clampedSlider;
+          if (document.activeElement !== inputB) inputB.value = val;
+        } else if (coeff === 'c') {
+          sliderC.value = clampedSlider;
+          if (document.activeElement !== inputC) inputC.value = val;
+        }
+
+        updateReadouts();
+        render();
+      }
+
+      // --- Event Listeners ---
+      modeLinearBtn.addEventListener('click', () => switchMode('linear'));
+      modeQuadraticBtn.addEventListener('click', () => switchMode('quadratic'));
+
+      document.querySelectorAll('.step-btn').forEach((btn) => {
+        btn.addEventListener('click', () => setStepSize(parseFloat(btn.getAttribute('data-step'))));
+      });
+
+      sliderA.addEventListener('input', (e) => setCoefficient('a', e.target.value));
+      sliderB.addEventListener('input', (e) => setCoefficient('b', e.target.value));
+      sliderC.addEventListener('input', (e) => setCoefficient('c', e.target.value));
+
+      inputA.addEventListener('input', (e) => {
+        if (e.target.value === '' || e.target.value === '-') return;
+        setCoefficient('a', e.target.value);
+      });
+      inputB.addEventListener('input', (e) => {
+        if (e.target.value === '' || e.target.value === '-') return;
+        setCoefficient('b', e.target.value);
+      });
+      inputC.addEventListener('input', (e) => {
+        if (e.target.value === '' || e.target.value === '-') return;
+        setCoefficient('c', e.target.value);
+      });
+
+      [inputA, inputB, inputC].forEach((inp, idx) => {
+        const key = ['a', 'b', 'c'][idx];
+        inp.addEventListener('blur', () => {
+          setCoefficient(key, inp.value || 0);
+          inp.value = getCoeffs()[key];
+        });
+      });
+
+      document.querySelectorAll('button[data-zero]').forEach((btn) => {
+        btn.addEventListener('click', () => setCoefficient(btn.getAttribute('data-zero'), 0));
+      });
+
+      // Tap/click on min or max limit pills to edit bounds inline
+      document.querySelectorAll('.limit-pill').forEach((pill) => {
+        pill.addEventListener('click', () => startEditingBoundPill(pill));
+      });
+
+      // Reset all parameter limits back to [-10, +10]
+      document.getElementById('resetLimitsBtn').addEventListener('click', () => {
+        ['a', 'b', 'c'].forEach((coeff) => {
+          state.bounds[coeff] = { min: -10, max: 10 };
+          const cur = state[state.mode][coeff];
+          setCoefficient(coeff, Math.max(-10, Math.min(10, cur)));
+        });
+        syncBoundPills();
+      });
+
+      resetAllBtn.addEventListener('click', () => {
+        if (state.mode === 'linear') {
+          setCoefficient('a', 2);
+          setCoefficient('b', 3);
+          setCoefficient('c', -6);
+        } else {
+          setCoefficient('a', 1);
+          setCoefficient('b', -2);
+          setCoefficient('c', -3);
+        }
+        state.scale = BASE_SCALE;
+        state.offsetX = 0;
+        state.offsetY = 0;
+        render();
+      });
+
+      // Marker visibility toggles
+      document.getElementById('toggleLinIntercepts').addEventListener('change', (e) => {
+        state.linIntercepts = e.target.checked;
+        render();
+      });
+      document.getElementById('toggleLinPerpendicular').addEventListener('change', (e) => {
+        state.linPerpendicular = e.target.checked;
+        render();
+      });
+      document.getElementById('toggleQuadVertex').addEventListener('change', (e) => {
+        state.quadVertex = e.target.checked;
+        render();
+      });
+      document.getElementById('toggleQuadSymmetry').addEventListener('change', (e) => {
+        state.quadSymmetry = e.target.checked;
+        render();
+      });
+      document.getElementById('toggleQuadRoots').addEventListener('change', (e) => {
+        state.quadRoots = e.target.checked;
+        render();
+      });
+      document.getElementById('toggleQuadYIntercept').addEventListener('change', (e) => {
+        state.quadYIntercept = e.target.checked;
+        render();
+      });
+
+      // Standard Viewport Controls
+      document.getElementById('zoomInBtn').addEventListener('click', () => applyZoomFactor(1.25));
+      document.getElementById('zoomOutBtn').addEventListener('click', () => applyZoomFactor(1 / 1.25));
+      document.getElementById('centerViewBtn').addEventListener('click', () => {
+        state.offsetX = 0;
+        state.offsetY = 0;
+        state.scale = BASE_SCALE;
+        render();
+      });
+
+      // Scroll-wheel zoom anchored at cursor
+      canvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const rect = canvasContainer.getBoundingClientRect();
+        const focalX = e.clientX - rect.left;
+        const focalY = e.clientY - rect.top;
+        const factor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
+        applyZoomFactor(factor, focalX, focalY);
+      }, { passive: false });
+
+      // Mouse & Multi-touch Drag Pan / Pinch-to-Zoom
+      canvas.addEventListener('pointerdown', (e) => {
+        canvas.setPointerCapture(e.pointerId);
+        state.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+        if (state.activePointers.size === 1) {
+          state.isDragging = true;
+          state.dragStartX = e.clientX - state.offsetX;
+          state.dragStartY = e.clientY - state.offsetY;
+        } else if (state.activePointers.size === 2) {
+          state.isDragging = false;
+          const pts = Array.from(state.activePointers.values());
+          state.initialPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          state.initialPinchScale = state.scale;
+        }
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!state.activePointers.has(e.pointerId)) return;
+        state.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+        if (state.activePointers.size === 2 && state.initialPinchDist) {
+          const pts = Array.from(state.activePointers.values());
+          const currentDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          const rect = canvasContainer.getBoundingClientRect();
+          const midX = (pts[0].x + pts[1].x) / 2 - rect.left;
+          const midY = (pts[0].y + pts[1].y) / 2 - rect.top;
+
+          const targetScale = state.initialPinchScale * (currentDist / state.initialPinchDist);
+          const factor = targetScale / state.scale;
+          applyZoomFactor(factor, midX, midY);
+        } else if (state.activePointers.size === 1 && state.isDragging) {
+          state.offsetX = e.clientX - state.dragStartX;
+          state.offsetY = e.clientY - state.dragStartY;
+          render();
+        }
+      });
+
+      function handlePointerEnd(e) {
+        state.activePointers.delete(e.pointerId);
+        if (canvas.hasPointerCapture(e.pointerId)) {
+          canvas.releasePointerCapture(e.pointerId);
+        }
+        if (state.activePointers.size < 2) {
+          state.initialPinchDist = null;
+        }
+        if (state.activePointers.size === 1) {
+          const remaining = Array.from(state.activePointers.values())[0];
+          state.isDragging = true;
+          state.dragStartX = remaining.x - state.offsetX;
+          state.dragStartY = remaining.y - state.offsetY;
+        } else if (state.activePointers.size === 0) {
+          state.isDragging = false;
+        }
+      }
+
+      canvas.addEventListener('pointerup', handlePointerEnd);
+      canvas.addEventListener('pointercancel', handlePointerEnd);
+
+      window.addEventListener('resize', resizeCanvas);
+
+      // Initialize application on window load
+      window.onload = function () {
+        legendContainer.innerHTML = `
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-blue-600 inline-block"></span>Line</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span>Intercepts</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></span>Nearest to (0,0)</span>
+        `;
+        syncBoundPills();
+        updateReadouts();
+        resizeCanvas();
+      };
+    })();
+    </script>
+</body>
+</html>
